@@ -1,4 +1,17 @@
-# MIUI Back Gesture Width & Sensitivity
+<h1 align="center">🎯 MIUI Back Gesture Width &amp; Sensitivity</h1>
+
+<p align="center">
+  <strong>Customizable Edge Trigger Zones, Swipe Thresholds &amp; Flick Sensitivity for MIUI / HyperOS</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-17_%2F_21-ED8B00?logo=openjdk&logoColor=white" />
+  <img src="https://img.shields.io/badge/LSPosed_%2F_Xposed-com.miui.home-FF416C" />
+  <img src="https://img.shields.io/badge/OS-MIUI_13%2F14_%7C_HyperOS-blue" />
+  <img src="https://img.shields.io/badge/Build-Custom_Python_SDK-3776AB?logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Release-v2.2-brightgreen" />
+  <img src="https://img.shields.io/badge/License-MIT-green" />
+</p>
 
 A lightweight LSPosed / Xposed module for MIUI and HyperOS Launcher (`com.miui.home`) that allows you to fully customize the touch trigger width, inward swipe distance, and flick speed sensitivity of the side back gestures.
 
@@ -70,6 +83,24 @@ This module is an Xposed/LSPosed module and **requires an active LSPosed framewo
 
 ## Technical Architecture
 
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    LSPosed Settings UI (SettingsActivity)               │
+│     • Left / Right Edge Width  • Swipe Distance  • Flick Speed (px/ms)  │
+└─────────────────────────────────┬───────────────────────────────────────┘
+                                  │ content://...provider/settings
+                                  ▼
+                   GestureSettingsProvider (ContentProvider)
+                                  │ Live ContentObserver IPC (No Reboot)
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     Target Process: com.miui.home                       │
+│  MainHook ──┬──> GestureStubHook (initScreenSizeAndDensity / setSize)   │
+│             └──> GesturesBackControllerHook (edgeWidth, MotionEvent,    │
+│                                               distance & px/ms velocity)│
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
 The module hooks the gesture pipeline in `com.miui.home`:
 - **Edge Window Overlays (`GestureStubView`):**
   - Hooks `initScreenSizeAndDensity`, `initGestureEdgeSize`, `setSize`, `getGestureStubWindowParam`, and `onAttachedToWindow` to dynamically resize `GestureStubLeft` and `GestureStubRight` windows.
@@ -83,6 +114,25 @@ The module hooks the gesture pipeline in `com.miui.home`:
 - **IPC Architecture:**
   - `GestureSettingsProvider` exposes configuration via URI `content://com.camellia.miui.gesturewidth.provider/settings`.
   - `GestureWidthSettings` registers a `ContentObserver` in `com.miui.home` to reload values instantly on changes.
+
+---
+
+## Project Structure & Tech Stack
+
+```text
+MIUI-Back-Gesture-Width/
+├── src/                        # LSPosed hooks, ContentProvider IPC & SettingsActivity
+│   ├── MainHook.java
+│   ├── GestureStubHook.java
+│   ├── GesturesBackControllerHook.java
+│   ├── GestureSettingsProvider.java
+│   ├── GestureWidthSettings.java
+│   └── SettingsActivity.java
+├── stubs/                      # Minimal compiled Xposed API stubs
+├── res/ & assets/              # Module UI resources & xposed_init
+├── build.py                    # Zero-Gradle Python toolchain (aapt, javac, d8, zipalign, apksigner)
+└── AndroidManifest.xml
+```
 
 ---
 
